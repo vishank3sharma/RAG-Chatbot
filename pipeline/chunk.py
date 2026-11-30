@@ -35,6 +35,7 @@ EXPECTED_PAGES = 5
 MAX_CHARS = 500
 OVERLAP = 80
 MIN_BODY_CHARS = 40
+MIN_PIECE_CHARS = 150
 
 # Labels whose value is a scheme fact worth its own chunk. Longest first so
 # "minimum sip" wins over "min sip" when both could match.
@@ -104,10 +105,7 @@ def match_fact(line: str) -> tuple[str, str, str] | None:
 
 
 def fact_text(title: str, label: str, value: str) -> str:
-    if value.lower().startswith(label.lower()):
-        body = value
-    else:
-        body = f"{label}: {value}"
+    body = value if value.lower().startswith(label.lower()) else f"{label}: {value}"
     return f"{title}\n{body}"
 
 
@@ -208,14 +206,14 @@ def build_page_chunks(raw: dict) -> list[dict]:
         body = "\n".join(body_lines).strip()
         if not body:
             continue
-        for piece in split_section(body):
+        prefix = title if heading == PREAMBLE_SECTION else f"{title}\n{heading}"
+        # The title and heading are prepended to every piece, so they come out
+        # of the character budget to keep whole chunks near MAX_CHARS.
+        budget = max(MAX_CHARS - len(prefix) - 1, MIN_PIECE_CHARS)
+        for piece in split_section(body, limit=budget):
             if is_junk(piece):
                 continue
-            if heading == PREAMBLE_SECTION:
-                text = f"{title}\n{piece}"
-            else:
-                text = f"{title}\n{heading}\n{piece}"
-            chunks.append(make_chunk(raw=raw, section=heading, text=text))
+            chunks.append(make_chunk(raw=raw, section=heading, text=f"{prefix}\n{piece}"))
 
     for index, chunk in enumerate(chunks):
         chunk["chunk_id"] = f"{raw['id']}:{index}"

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
@@ -155,7 +155,7 @@ def fetch_page(client: httpx.Client, page: dict) -> dict:
         "id": page["id"],
         "title": page["title"],
         "url": page["url"],
-        "fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "fetched_at": datetime.now(UTC).strftime("%Y-%m-%d"),
         "text": text,
         "factsheet_url": factsheet_url,
     }
@@ -190,12 +190,7 @@ def next_data(soup: BeautifulSoup) -> dict:
 
 def scheme_record(soup: BeautifulSoup) -> dict:
     """Return the current scheme's record from the Next.js payload."""
-    record = (
-        next_data(soup)
-        .get("props", {})
-        .get("pageProps", {})
-        .get("mfServerSideData")
-    )
+    record = next_data(soup).get("props", {}).get("pageProps", {}).get("mfServerSideData")
     return record if isinstance(record, dict) else {}
 
 
@@ -238,9 +233,7 @@ def scheme_facts_block(soup: BeautifulSoup) -> str:
         (
             "Category",
             " / ".join(
-                part
-                for part in (record.get("category"), record.get("sub_category"))
-                if part
+                part for part in (record.get("category"), record.get("sub_category")) if part
             ),
         ),
         ("Expense ratio", f"{expense}%" if expense not in (None, "") else ""),
@@ -274,11 +267,7 @@ def scheme_facts_block(soup: BeautifulSoup) -> str:
     ]
 
     lines = ["# Scheme facts"]
-    lines.extend(
-        f"{label}: {value}"
-        for label, value in rows
-        if value not in (None, "")
-    )
+    lines.extend(f"{label}: {value}" for label, value in rows if value not in (None, ""))
     return "\n".join(lines)
 
 

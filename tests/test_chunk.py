@@ -70,17 +70,15 @@ def test_split_section_breaks_long_body_with_overlap():
 
 
 def test_build_page_chunks_emits_facts_and_sections():
-    text = "\n".join(
-        [
-            "# Scheme facts",
-            "Expense ratio: 1.18%",
-            "Exit load: Nil",
-            "Lock-in period: 3 years",
-            "# About the scheme",
-            "The scheme invests mainly in equity shares of Indian companies.",
-            "tiny",
-            "https://groww.in/only-a-link",
-        ]
+    text = (
+        "# Scheme facts\n"
+        "Expense ratio: 1.18%\n"
+        "Exit load: Nil\n"
+        "Lock-in period: 3 years\n"
+        "# About the scheme\n"
+        "The scheme invests mainly in equity shares of Indian companies.\n"
+        "tiny\n"
+        "https://groww.in/only-a-link"
     )
     chunks = chunk.build_page_chunks(_raw(text))
 
@@ -101,6 +99,15 @@ def test_build_page_chunks_never_merges_headings():
     chunks = chunk.build_page_chunks(_raw(text))
     assert [c["section"] for c in chunks] == ["First", "Second"]
     assert "Beta" not in chunks[0]["text"]
+
+
+def test_build_page_chunks_respects_max_chars():
+    body = " ".join(f"word{i}" for i in range(400))
+    chunks = chunk.build_page_chunks(_raw(f"# Long section\n{body}"))
+
+    assert len(chunks) > 1
+    assert all(len(c["text"]) <= chunk.MAX_CHARS for c in chunks)
+    assert all(c["text"].startswith("HDFC ELSS Test Fund\nLong section\n") for c in chunks)
 
 
 def test_read_manifest_refuses_incomplete(tmp_path, monkeypatch):

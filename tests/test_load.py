@@ -92,8 +92,7 @@ def test_extract_text_keeps_headings_and_tables():
 
 def test_extract_text_drops_link_heavy_chrome():
     links = "".join(
-        f'<a href="/x{i}">Menu item number {i} with a few extra words</a>'
-        for i in range(12)
+        f'<a href="/x{i}">Menu item number {i} with a few extra words</a>' for i in range(12)
     )
     html = f"""
     <html><body><div id="root">
@@ -118,10 +117,7 @@ def test_read_allowlist_rejects_wrong_count(tmp_path, monkeypatch):
 
 
 def test_read_allowlist_rejects_duplicate_urls(tmp_path, monkeypatch):
-    records = [
-        {"id": f"id{i}", "title": f"T{i}", "url": "https://groww.in/same"}
-        for i in range(5)
-    ]
+    records = [{"id": f"id{i}", "title": f"T{i}", "url": "https://groww.in/same"} for i in range(5)]
     corpus = tmp_path / "corpus.json"
     corpus.write_text(json.dumps(records))
     monkeypatch.setattr(load, "CORPUS_PATH", corpus)
@@ -142,11 +138,11 @@ def test_fetch_page_rejects_off_allowlist_redirect():
             return httpx.Response(302, headers={"location": "https://groww.in/elsewhere"})
         return httpx.Response(200, text="<html><body><p>elsewhere</p></body></html>")
 
-    with httpx.Client(
-        transport=httpx.MockTransport(handler), follow_redirects=True
-    ) as client:
-        with pytest.raises(load.LoadError, match="redirected to"):
-            load.fetch_page(client, page)
+    with (
+        httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True) as client,
+        pytest.raises(load.LoadError, match="redirected to"),
+    ):
+        load.fetch_page(client, page)
 
 
 def test_fetch_page_accepts_same_url_with_trailing_slash():
@@ -162,9 +158,7 @@ def test_fetch_page_accepts_same_url_with_trailing_slash():
             text="<html><body><main><h2>Exit load</h2><p>Nil</p></main></body></html>",
         )
 
-    with httpx.Client(
-        transport=httpx.MockTransport(handler), follow_redirects=True
-    ) as client:
+    with httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True) as client:
         record = load.fetch_page(client, page)
 
     assert record["url"] == page["url"]

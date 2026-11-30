@@ -64,15 +64,18 @@ def test_config_defaults(monkeypatch, capsys):
 
 
 def test_packages_import():
-    import api
-    import api.chat
-    import generate
-    import generate.answer
-    import guardrails
-    import guardrails.intent
-    import guardrails.pii
-    import pipeline
-    import pipeline.chunk
-    import pipeline.embed
-    import pipeline.load
-    import pipeline.retrieve
+    for module in (
+        "api",
+        "api.chat",
+        "generate",
+        "generate.answer",
+        "guardrails",
+        "guardrails.intent",
+        "guardrails.pii",
+        "pipeline",
+        "pipeline.chunk",
+        "pipeline.embed",
+        "pipeline.load",
+        "pipeline.retrieve",
+    ):
+        assert importlib.import_module(module) is not None
