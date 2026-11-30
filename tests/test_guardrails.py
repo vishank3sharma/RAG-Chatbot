@@ -138,3 +138,28 @@ def test_functions_do_not_write_files(tmp_path, monkeypatch):
     intent.mentioned_scheme("HDFC Mid Cap")
     pii.contains_pii("PAN ABCDE1234F")
     assert sorted(p.name for p in tmp_path.iterdir()) == before
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "What is the exit load if I sell within a year?",
+        "What is the exit load if I sell my units?",
+        "Tell me the lock-in period if I sell early",
+        "What is the minimum sip when I sell?",
+    ],
+)
+def test_factual_anchor_overrides_sell(text):
+    assert intent.classify(text) == "factual"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Should I buy the fund with the lowest expense ratio?",
+        "Which fund should I pick for a low expense ratio?",
+        "Recommend a fund with a good exit load",
+    ],
+)
+def test_recommendation_beats_factual_anchor(text):
+    assert intent.classify(text) == "advice"

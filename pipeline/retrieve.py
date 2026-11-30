@@ -1,4 +1,4 @@
-"""Phase 4 — Retrieval index (and, from phase 6, query retrieval).
+"""Phase 4 — Retrieval index, and phase 6 — query retrieval.
 
 Builds a persistent Chroma collection from the saved vectors:
 
@@ -8,6 +8,9 @@ This is a full rebuild, never an upsert: the collection is deleted and
 recreated, then every chunk is added with its precomputed vector (no
 re-encoding here). If the read-back checks fail, the collection is deleted so
 a bad index can never be queried.
+
+``retrieve_query(question)`` embeds a question, searches the collection, and
+returns up to ``TOP_K`` chunks with a ``similarity`` score (``1 - distance``).
 """
 
 from __future__ import annotations
@@ -182,6 +185,100 @@ def build_index(client=None) -> dict:
         raise
 
     return summary
+
+
+# --------------------------------------------------------------------------- #
+# Query retrieval (phase 6)
+# --------------------------------------------------------------------------- #
+
+HIT_FIELDS = (
+    "chunk_id",
+    "page_id",
+    "title",
+    "url",
+    "factsheet_url",
+    "section",
+    "fetched_at",
+    "text",
+    "similarity",
+)
+
+
+def hits_from_query(result: dict) -> list[dict]:
+    """Flatten a Chroma query result into hit records with similarity."""
+
+    def first(key):
+        value = result.get(key) or [[]]
+        return value[0] or []
+
+    hits = []
+    for chunk_id, document, metadata, distance in zip(
+        first("ids"),
+        first("documents"),
+        first("metadatas"),
+        first("distances"),
+        strict=False,
+    ):
+        metadata = metadata or {}
+        hits.append(
+            {
+                "chunk_id": str(chunk_id),
+                "page_id": metadata.get("page_id", ""),
+                "title": metadata.get("title", ""),
+                "url": metadata.get("url", ""),
+                "factsheet_url": metadata.get("factsheet_url", ""),
+                "section": metadata.get("section", ""),
+                "fetched_at": metadata.get("fetched_at", ""),
+                "text": document or "",
+                # Chroma cosine distance: identical vectors sit at 0.
+                "similarity": 1.0 - float(distance),
+            }
+        )
+    return hits
+
+
+def retrieve_query(question: str, client=None, top_k: int | None = None) -> list[dict]:
+    """Return up to ``TOP_K`` chunks for *question*, best first.
+
+    When the question names one scheme, that scheme's chunks come first (best
+    similarity first); the remaining slots are filled from other pages. The
+    caller decides whether the result is too weak to answer from.
+    """
+    from guardrails.intent import mentioned_scheme
+
+    if not question or not question.strip():
+        return []
+
+    top_k = top_k or config.TOP_K
+    preferred = mentioned_scheme(question)
+
+    vector = embed.embed_texts([question])[0]
+    client = client or create_client()
+    try:
+        collection = client.get_collection(COLLECTION_NAME)
+    except Exception as exc:  # noqa: BLE001 - any failure means "not built yet"
+        raise IndexBuildError("collection not found; run `python -m pipeline.retrieve`") from exc
+
+    count = collection.count()
+    if count == 0:
+        return []
+
+    # Ask for a wider pool so a scheme's chunk is found even when generic
+    # same-wording chunks from other pages score higher.
+    pool = min(max(top_k * 4, top_k), count)
+    result = collection.query(
+        query_embeddings=[vector.tolist()],
+        n_results=pool,
+        include=["documents", "metadatas", "distances"],
+    )
+    hits = hits_from_query(result)
+
+    if preferred:
+        hits.sort(key=lambda hit: (hit["page_id"] != preferred, -hit["similarity"]))
+    else:
+        hits.sort(key=lambda hit: -hit["similarity"])
+
+    return hits[:top_k]
 
 
 # --------------------------------------------------------------------------- #

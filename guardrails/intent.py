@@ -26,6 +26,9 @@ ADVICE_RE = re.compile(
     r"|should\s+i"
     r"|portfolio"
     r"|allocation"
+    r"|recommend(?:s|ed|ing)?"
+    r"|suggest(?:s|ed|ing)?"
+    r"|advice"
     r"|which\s+fund\s+should)\b",
     re.IGNORECASE,
 )
@@ -33,6 +36,19 @@ ADVICE_RE = re.compile(
 # Return talk, CAGR, comparisons, and rankings.
 PERFORMANCE_RE = re.compile(
     r"\b(?:returns?|cagr|how\s+much\s+did|outperform(?:s|ed|ing)?|ranking|which\s+fund\s+did\s+better)\b",
+    re.IGNORECASE,
+)
+
+# A question anchored on a documented field stays factual even if it says
+# "sell": "What is the exit load if I sell within a year?" is a fact request.
+FACTUAL_ANCHOR_RE = re.compile(
+    r"\b(?:exit\s+load|expense\s+ratio|lock[\s-]?in|minimum\s+sip|min\.?\s+sip|benchmark|riskometer)\b",
+    re.IGNORECASE,
+)
+
+# ...unless it also asks for a recommendation.
+RECOMMENDATION_RE = re.compile(
+    r"\b(?:should\s+i|which\s+fund\s+should|recommend|advice|suggest)\b",
     re.IGNORECASE,
 )
 
@@ -57,6 +73,8 @@ def classify(text: str) -> str:
     if contains_pii(text):
         return PII
     if ADVICE_RE.search(text or ""):
+        if FACTUAL_ANCHOR_RE.search(text) and not RECOMMENDATION_RE.search(text):
+            return FACTUAL
         return ADVICE
     if PERFORMANCE_RE.search(text or ""):
         return PERFORMANCE
