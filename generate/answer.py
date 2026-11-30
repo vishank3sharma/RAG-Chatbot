@@ -220,6 +220,19 @@ def response(
     }
 
 
+def prose_from_body(body: str) -> str:
+    """Remove the one citation link; the API returns it as ``citation`` instead.
+
+    The model is required to include exactly one markdown link so the draft can
+    be checked. The UI draws that link from ``citation``, so leaving the raw
+    markdown in ``answer`` would show it twice (or as literal ``[Source](...)``).
+    """
+    text = LINK_RE.sub("", body)
+    text = re.sub(r"\s+([.,!?;:])", r"\1", text)
+    text = re.sub(r"\s{2,}", " ", text)
+    return text.strip()
+
+
 def generate_factual(
     question: str,
     hits: list[dict],
@@ -240,16 +253,18 @@ def generate_factual(
         validated = None
 
     if validated is not None:
-        body, cited = validated
-        return response(
-            kind="factual",
-            answer=body,
-            citation={"title": cited["title"], "url": cited["url"]},
-            last_updated=cited["fetched_at"],
-            chunk_ids=chunk_ids,
-            cited_url=cited["url"],
-            pages_indexed=pages_indexed,
-        )
+        body = prose_from_body(validated[0])
+        cited = validated[1]
+        if body:
+            return response(
+                kind="factual",
+                answer=body,
+                citation={"title": cited["title"], "url": cited["url"]},
+                last_updated=cited["fetched_at"],
+                chunk_ids=chunk_ids,
+                cited_url=cited["url"],
+                pages_indexed=pages_indexed,
+            )
 
     top = hits[0]
     return response(

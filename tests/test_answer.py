@@ -248,3 +248,24 @@ def test_build_prompt_labels_every_chunk():
 def test_generate_factual_without_hits_is_not_found():
     result = answer.generate_factual("q", [], completer=lambda q, h: pytest.fail("no call"))
     assert result["kind"] == "not_found"
+
+
+def test_generate_factual_returns_prose_without_the_markdown_link():
+    draft = _draft(["The lock-in for this scheme is three years."])
+    result = answer.generate_factual("q", HITS, completer=lambda q, h: draft)
+    assert result["answer"] == "The lock-in for this scheme is three years."
+    assert "http" not in result["answer"]
+    assert "](" not in result["answer"]
+    assert result["citation"]["url"] == ELSS_URL
+
+
+def test_prose_from_body_tidies_punctuation_around_the_removed_link():
+    assert (
+        answer.prose_from_body(f"It is three years [Source]({ELSS_URL}) .") == "It is three years."
+    )
+    assert answer.prose_from_body(f"[x]({ELSS_URL})") == ""
+
+
+def test_generate_factual_falls_back_when_draft_is_only_a_link():
+    result = answer.generate_factual("q", HITS, completer=lambda q, h: f"[Source]({ELSS_URL})")
+    assert result["kind"] == "fallback"

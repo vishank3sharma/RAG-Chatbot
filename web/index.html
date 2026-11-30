@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HDFC Mutual Fund FAQ</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="header">
+        <h1>HDFC Mutual Fund FAQ</h1>
+        <p class="subtitle">Facts about HDFC schemes, from public Groww pages.</p>
+        <p class="disclaimer">Facts-only. No investment advice.</p>
+      </header>
+
+      <section class="transcript" id="transcript" aria-live="polite">
+        <div class="welcome" id="welcome">
+          <p>Ask a factual question about these HDFC Mutual Fund schemes.</p>
+          <div class="examples">
+            <button
+              type="button"
+              class="chip"
+              data-question="What is the expense ratio of HDFC Large Cap Fund Direct Growth?"
+            >
+              What is the expense ratio of HDFC Large Cap Fund Direct Growth?
+            </button>
+            <button
+              type="button"
+              class="chip"
+              data-question="What is the lock-in period of HDFC ELSS Tax Saver Fund?"
+            >
+              What is the lock-in period of HDFC ELSS Tax Saver Fund?
+            </button>
+            <button
+              type="button"
+              class="chip"
+              data-question="What is the minimum SIP for HDFC Flexi Cap Direct Plan Growth?"
+            >
+              What is the minimum SIP for HDFC Flexi Cap Direct Plan Growth?
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <form class="composer" id="composer">
+        <label class="sr-only" for="message">Question</label>
+        <textarea
+          id="message"
+          name="message"
+          rows="1"
+          placeholder="Ask a factual question…"
+          autocomplete="off"
+        ></textarea>
+        <button type="submit" class="send" id="send">Send</button>
+      </form>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
