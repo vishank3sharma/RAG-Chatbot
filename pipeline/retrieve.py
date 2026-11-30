@@ -281,6 +281,12 @@ def retrieve_query(question: str, client=None, top_k: int | None = None) -> list
     return hits[:top_k]
 
 
+def is_weak(hits: list[dict], threshold: float | None = None) -> bool:
+    """True when there is nothing to answer from, or the best hit is below the floor."""
+    threshold = config.MIN_SIMILARITY if threshold is None else threshold
+    return not hits or hits[0]["similarity"] < threshold
+
+
 # --------------------------------------------------------------------------- #
 # Driver
 # --------------------------------------------------------------------------- #

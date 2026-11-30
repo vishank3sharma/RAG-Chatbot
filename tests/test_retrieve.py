@@ -310,3 +310,10 @@ def test_retrieve_query_requires_an_index():
     client = StubQueryClient(error=RuntimeError("no collection"))
     with pytest.raises(retrieve.IndexBuildError, match="collection not found"):
         retrieve.retrieve_query("What is the exit load of ELSS?", client=client)
+
+
+def test_is_weak_uses_best_similarity_and_threshold():
+    assert retrieve.is_weak([]) is True
+    assert retrieve.is_weak([_hit("elss", 0, 0.34)]) is True
+    assert retrieve.is_weak([_hit("elss", 0, 0.35)]) is False
+    assert retrieve.is_weak([_hit("elss", 0, 0.10)], threshold=0.05) is False
