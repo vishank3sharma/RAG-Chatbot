@@ -36,9 +36,20 @@ class ChatRequest(BaseModel):
 # --------------------------------------------------------------------------- #
 
 
+def backend() -> str:
+    """Resolve ``RETRIEVAL_BACKEND``; ``auto`` prefers Chroma when installed."""
+    if config.RETRIEVAL_BACKEND != "auto":
+        return config.RETRIEVAL_BACKEND
+    try:
+        import chromadb  # noqa: F401
+    except ImportError:
+        return "numpy"
+    return "chroma"
+
+
 def pages_indexed() -> int:
     """Distinct page ids in the active index. Reads only; never embeds."""
-    if config.RETRIEVAL_BACKEND == "numpy":
+    if backend() == "numpy":
         return serve.pages_indexed()
     try:
         client = retrieve.create_client()
@@ -51,7 +62,7 @@ def pages_indexed() -> int:
 
 def retrieve_query(message: str) -> list[dict]:
     """Use the read-only serverless index when configured, else local Chroma."""
-    if config.RETRIEVAL_BACKEND == "numpy":
+    if backend() == "numpy":
         return serve.retrieve_query(message)
     return retrieve.retrieve_query(message)
 

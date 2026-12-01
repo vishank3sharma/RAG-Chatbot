@@ -120,8 +120,9 @@ torch and Chroma:
   `numpy` on Vercel).
 
 `vercel.json`, `pyproject.toml` (`[tool.vercel]`), and `.python-version` are
-already configured. On Vercel, set `RETRIEVAL_BACKEND=numpy` and
-`GROQ_API_KEY=<key>`, then deploy. `GET /api/health` should return
+already configured. `RETRIEVAL_BACKEND=auto` (the default) selects the numpy
+path on Vercel because Chroma is not installed there. Set `GROQ_API_KEY` in the
+project's environment variables, then deploy. `GET /api/health` should return
 `{"pages_indexed": 5}`.
 
 The heavy local pipeline dependencies live in `requirements-pipeline.txt`;
@@ -141,7 +142,7 @@ Set these in `.env` (see `.env.example`):
 | `TOP_K` | `4` | retrieved chunks per question |
 | `MIN_SIMILARITY` | `0.35` | below this, return `not_found` |
 | `EDUCATIONAL_LINK` | `https://groww.in/mutual-funds` | advice refusal link |
-| `RETRIEVAL_BACKEND` | `chroma` | `chroma` locally, `numpy` on Vercel |
+| `RETRIEVAL_BACKEND` | `auto` | `auto` picks Chroma when installed, else numpy |
 
 ## Notes and limits
 
