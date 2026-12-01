@@ -4,6 +4,8 @@ A facts-only RAG assistant for five HDFC Mutual Fund scheme pages on Groww.
 It answers from those pages alone, cites exactly one source, and refuses
 personal data, investment advice, and return calculations.
 
+**Live:** <https://rag-chatbot-fawn-kappa.vercel.app>
+
 ## What it does
 
 - **Answers only from five allowlisted pages:** the HDFC AMC overview, Large
