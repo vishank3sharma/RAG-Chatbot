@@ -1,9 +1,7 @@
-httpx==0.29.0
-beautifulsoup4==4.15.0
-sentence-transformers==6.3.0
-chromadb==1.5.9
 fastapi==0.165.0
 uvicorn==0.55.0
+httpx==0.29.0
 python-dotenv==1.2.4
 numpy==2.5.5
-pytest==9.2.0
+onnxruntime==1.32.0
+tokenizers==0.23.3

@@ -17,9 +17,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+import config
 from generate import answer as answers
 from guardrails import classify
-from pipeline import retrieve
+from pipeline import retrieve, serve
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
@@ -36,7 +37,9 @@ class ChatRequest(BaseModel):
 
 
 def pages_indexed() -> int:
-    """Distinct page ids in the Chroma collection. Reads only; never embeds."""
+    """Distinct page ids in the active index. Reads only; never embeds."""
+    if config.RETRIEVAL_BACKEND == "numpy":
+        return serve.pages_indexed()
     try:
         client = retrieve.create_client()
         collection = client.get_collection(retrieve.COLLECTION_NAME)
@@ -44,6 +47,13 @@ def pages_indexed() -> int:
     except Exception:  # noqa: BLE001 - a missing index is reported as zero
         return 0
     return len({metadata.get("page_id") for metadata in metadatas})
+
+
+def retrieve_query(message: str) -> list[dict]:
+    """Use the read-only serverless index when configured, else local Chroma."""
+    if config.RETRIEVAL_BACKEND == "numpy":
+        return serve.retrieve_query(message)
+    return retrieve.retrieve_query(message)
 
 
 # --------------------------------------------------------------------------- #
@@ -59,7 +69,7 @@ def handle_message(message: str, pages: int | None = None) -> dict:
     if kind in ("pii", "advice"):
         return answers.fixed_reply(kind, pages_indexed=pages)
 
-    hits = retrieve.retrieve_query(message)
+    hits = retrieve_query(message)
 
     if kind == "performance":
         return answers.fixed_reply("performance", question=message, hits=hits, pages_indexed=pages)

@@ -1,0 +1,37 @@
+[
+  {
+    "id": "amc",
+    "title": "AMC overview \u2014 HDFC Mutual Fund",
+    "url": "https://groww.in/mutual-funds/amc/hdfc-mutual-funds",
+    "factsheet_url": "",
+    "fetched_at": "2026-11-30"
+  },
+  {
+    "id": "large-cap",
+    "title": "HDFC Large Cap Fund Direct Growth",
+    "url": "https://groww.in/mutual-funds/hdfc-large-cap-fund-direct-growth",
+    "factsheet_url": "",
+    "fetched_at": "2026-11-30"
+  },
+  {
+    "id": "flexi-cap",
+    "title": "HDFC Flexi Cap Direct Plan Growth",
+    "url": "https://groww.in/mutual-funds/hdfc-equity-fund-direct-growth",
+    "factsheet_url": "",
+    "fetched_at": "2026-11-30"
+  },
+  {
+    "id": "elss",
+    "title": "HDFC ELSS Tax Saver Fund Direct Plan Growth",
+    "url": "https://groww.in/mutual-funds/hdfc-elss-tax-saver-fund-direct-plan-growth",
+    "factsheet_url": "",
+    "fetched_at": "2026-11-30"
+  },
+  {
+    "id": "mid-cap",
+    "title": "HDFC Mid Cap Fund Direct Growth",
+    "url": "https://groww.in/mutual-funds/hdfc-mid-cap-fund-direct-growth",
+    "factsheet_url": "",
+    "fetched_at": "2026-11-30"
+  }
+]

@@ -43,7 +43,7 @@ Requires Python 3.12+.
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r requirements-pipeline.txt
 cp .env.example .env          # add GROQ_API_KEY for generated answers
 ```
 
@@ -106,6 +106,27 @@ The suite covers loading, chunking, embedding, indexing, guardrails,
 retrieval, generation validation, and the API. Network calls and the Groq
 client are stubbed in tests.
 
+## Deployment (Vercel)
+
+The app runs on a read-only Vercel Function, so the serverless path drops both
+torch and Chroma:
+
+- `pipeline/serve.py` loads the committed `deploy/` artifacts and ranks chunks
+  with numpy cosine similarity.
+- Questions are encoded by a quantized ONNX export of the same
+  `all-MiniLM-L6-v2` model (22 MB), so `similarity` matches the local Chroma
+  index (measured within 0.004 on the example questions).
+- `api/chat.py` selects the backend from `RETRIEVAL_BACKEND` (`chroma` locally,
+  `numpy` on Vercel).
+
+`vercel.json`, `pyproject.toml` (`[tool.vercel]`), and `.python-version` are
+already configured. On Vercel, set `RETRIEVAL_BACKEND=numpy` and
+`GROQ_API_KEY=<key>`, then deploy. `GET /api/health` should return
+`{"pages_indexed": 5}`.
+
+The heavy local pipeline dependencies live in `requirements-pipeline.txt`;
+`requirements.txt` is the small production set installed by Vercel.
+
 ## Configuration
 
 Set these in `.env` (see `.env.example`):
@@ -120,6 +141,7 @@ Set these in `.env` (see `.env.example`):
 | `TOP_K` | `4` | retrieved chunks per question |
 | `MIN_SIMILARITY` | `0.35` | below this, return `not_found` |
 | `EDUCATIONAL_LINK` | `https://groww.in/mutual-funds` | advice refusal link |
+| `RETRIEVAL_BACKEND` | `chroma` | `chroma` locally, `numpy` on Vercel |
 
 ## Notes and limits
 

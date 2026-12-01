@@ -1,0 +1,6 @@
+# Local pipeline, index build, and tests. Not installed on Vercel.
+-r requirements.txt
+beautifulsoup4==4.15.0
+sentence-transformers==6.3.0
+chromadb==1.5.9
+pytest==9.2.0

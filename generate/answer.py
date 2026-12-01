@@ -24,6 +24,7 @@ from guardrails.intent import mentioned_scheme
 
 RAW_DIR = config.ROOT / "store" / "raw"
 CORPUS_PATH = config.ROOT / "store" / "corpus.json"
+DEPLOY_PAGES_PATH = config.ROOT / "deploy" / "pages.json"
 
 AMC_PAGE_ID = "amc"
 DEFAULT_GROQ_BASE = "https://api.groq.com/openai/v1"
@@ -83,6 +84,22 @@ def page_reference(page_id: str) -> dict:
                 "factsheet_url": data.get("factsheet_url", ""),
                 "fetched_at": data.get("fetched_at", ""),
             }
+
+    # Serverless deploys have no ``store/raw``; ``deploy/pages.json`` carries
+    # the same title/url/fetched_at metadata so the date line still renders.
+    if DEPLOY_PAGES_PATH.exists():
+        try:
+            pages = json.loads(DEPLOY_PAGES_PATH.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            pages = []
+        for record in pages:
+            if record.get("id") == page_id:
+                return {
+                    "title": record.get("title", ""),
+                    "url": record.get("url", ""),
+                    "factsheet_url": record.get("factsheet_url", ""),
+                    "fetched_at": record.get("fetched_at", ""),
+                }
 
     if CORPUS_PATH.exists():
         for record in json.loads(CORPUS_PATH.read_text(encoding="utf-8")):
