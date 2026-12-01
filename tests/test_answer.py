@@ -266,6 +266,16 @@ def test_prose_from_body_tidies_punctuation_around_the_removed_link():
     assert answer.prose_from_body(f"[x]({ELSS_URL})") == ""
 
 
+def test_prose_from_body_drops_a_boilerplate_tail_after_the_link():
+    draft = f"The expense ratio is 0.99%. You can find more details on the [page]({ELSS_URL})."
+    assert answer.prose_from_body(draft) == "The expense ratio is 0.99%."
+
+
+def test_prose_from_body_trims_a_dangling_connector_from_the_only_sentence():
+    draft = f"The expense ratio is 0.99% on the [page]({ELSS_URL})."
+    assert answer.prose_from_body(draft) == "The expense ratio is 0.99%."
+
+
 def test_generate_factual_falls_back_when_draft_is_only_a_link():
     result = answer.generate_factual("q", HITS, completer=lambda q, h: f"[Source]({ELSS_URL})")
     assert result["kind"] == "fallback"

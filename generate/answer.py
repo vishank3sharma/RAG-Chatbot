@@ -237,6 +237,66 @@ def response(
     }
 
 
+DANGLING_WORDS = {
+    "a",
+    "an",
+    "and",
+    "at",
+    "by",
+    "details",
+    "for",
+    "from",
+    "here",
+    "in",
+    "more",
+    "of",
+    "on",
+    "or",
+    "read",
+    "see",
+    "source",
+    "sources",
+    "the",
+    "to",
+    "via",
+    "with",
+}
+
+
+def ends_dangling(sentence: str) -> bool:
+    """True when removing a link left the sentence on a connector word."""
+    words = re.findall(r"[A-Za-z']+", sentence.rstrip(".!?").lower())
+    return not words or words[-1] in DANGLING_WORDS
+
+
+def drop_dangling_tail(text: str) -> str:
+    """Remove text left unfinished by deleting the inline citation link.
+
+    A draft like "The ratio is 0.99%. More details on the [page](url)." becomes
+    "The ratio is 0.99%. More details on the." once the link is removed, so the
+    unfinished sentence is dropped. If the only sentence is affected, the
+    trailing connector is trimmed instead so the fact survives. The validated
+    citation is still returned separately.
+    """
+    parts = [part.strip() for part in SENTENCE_SPLIT_RE.split(text) if part.strip()]
+    if not parts or not ends_dangling(parts[-1]):
+        return " ".join(parts).strip()
+
+    if len(parts) > 1:
+        return " ".join(parts[:-1]).strip()
+
+    sentence = parts[0].rstrip(".!?").rstrip()
+    cut = max(sentence.rfind(","), sentence.rfind(";"))
+    if cut > 0:
+        sentence = sentence[:cut].rstrip()
+    else:
+        words = sentence.split()
+        while words and re.sub(r"[^A-Za-z']", "", words[-1]).lower() in DANGLING_WORDS:
+            words.pop()
+        sentence = " ".join(words).rstrip(" ,;:-")
+    return f"{sentence}." if sentence else ""
+
+
 def prose_from_body(body: str) -> str:
     """Remove the one citation link; the API returns it as ``citation`` instead.
 
@@ -247,7 +307,7 @@ def prose_from_body(body: str) -> str:
     text = LINK_RE.sub("", body)
     text = re.sub(r"\s+([.,!?;:])", r"\1", text)
     text = re.sub(r"\s{2,}", " ", text)
-    return text.strip()
+    return drop_dangling_tail(text)
 
 
 def generate_factual(
