@@ -1,3 +1,18 @@
+[project]
+name = "hdfc-mf-faq"
+version = "1.0.0"
+description = "Facts-only HDFC Mutual Fund FAQ assistant"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.165.0",
+    "uvicorn==0.55.0",
+    "httpx==0.29.0",
+    "python-dotenv==1.2.4",
+    "numpy==2.5.5",
+    "onnxruntime==1.32.0",
+    "tokenizers==0.23.3",
+]
+
 [tool.ruff]
 target-version = "py311"
 line-length = 100
